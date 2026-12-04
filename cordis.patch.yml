@@ -1,0 +1,7 @@
+# dsh-file-annotation bundle patch: one row that loads the package's host half
+# (the source-location route the browser half asks for exact line numbers and
+# source-form quotes) and, through the `dsh.client` declaration in package.json,
+# its browser half (the preview toolbar entry and the annotation overlays).
+- insert:
+    - id: dsh-file-annotation
+      name: dsh-file-annotation

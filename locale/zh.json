@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "文件批注 (dsh-file-annotation)",
+    "description": "在预览文件时选中文字就能写批注，一处或多处都行；点「发送到对话」后，文件路径、每处原文和你写的批注会一起进入输入框，Agent 改稿时能精确定位。支持 Markdown、纯文本、代码、PDF 和 Word/Excel/PowerPoint 预览。"
+  }
+}

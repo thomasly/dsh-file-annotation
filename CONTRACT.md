@@ -1,0 +1,107 @@
+# dsh-file-annotation — wire contract
+
+Two halves, one small contract.
+
+## Host → HTTP
+
+Route prefix: `/dsh-file-annotation` (registered with `webServer.register({ kind: 'prefix' })`).
+
+### `GET /dsh-file-annotation/health`
+
+```json
+{ "ok": true, "value": { "ready": true } }
+```
+
+### `POST /dsh-file-annotation/locate`
+
+Request:
+
+```json
+{
+  "path": "C:\\Users\\me\\report.md",
+  "quotes": ["这里是重点，注意。"],
+  "hints": [0.42]
+}
+```
+
+- `path` — absolute path exactly as the preview's `sidebar.right.tab.document.actions` owner supplied it.
+- `quotes` — up to 20 passages, each ≤ 4000 characters, taken from the **rendered** preview.
+- `hints` — optional 0..1 position per quote; used to choose between repeated passages.
+
+Response (always HTTP 200 for handled requests):
+
+```json
+{
+  "ok": true,
+  "value": {
+    "items": [
+      { "found": true, "source": "这里是**重点**，注意。", "line": 3, "endLine": 3, "heading": "二、风险", "occurrences": 1 },
+      { "found": false }
+    ]
+  }
+}
+```
+
+`items` is positional: `items[i]` answers `quotes[i]`.
+
+Matching is tolerant: whitespace collapses (and, as a second pass, disappears entirely)
+and inline Markdown markers (`*`, `` ` ``, `~`) are ignored — so a selection taken from
+rendered Markdown still lands on the source, and `source` comes back in source form.
+
+Failure shape for the whole request (still HTTP 200, so the browser half can fall back):
+
+```json
+{ "ok": false, "error": "unsupported file type: .pdf" }
+```
+
+Limits: body ≤ 128 KiB, file ≤ 4 MiB, regular files only, text extensions only, no NUL bytes.
+
+## Browser → storage
+
+Annotations are per absolute path in `window.localStorage` under
+`dsh-file-annotation:v1:<absolute path>`:
+
+```json
+[
+  {
+    "id": "fa-abc123-x9y2",
+    "quote": "这里是重点，注意。",
+    "comment": "改成 2025 年全年数据",
+    "start": 148,
+    "end": 157,
+    "hint": 0.42,
+    "kind": "line",
+    "line": 12,
+    "endLine": 13,
+    "heading": "三、风险",
+    "createdAt": 1733300000000
+  }
+]
+```
+
+`start`/`end` index the preview's concatenated DOM text at capture time and are only a
+fast path: when they no longer line up, the browser half re-finds `quote`.
+
+`kind` is `line` (text/code previews, 1-based), `page` (PDF and Office previews), or
+`text` (renderers that expose neither).
+
+## Browser → composer
+
+The message block is plain text appended to the session draft through the
+conversation input facade (`insertText`, never replacing existing user text):
+
+```
+我在文件「report.md」上标了 2 处批注：
+
+文件：C:\Users\me\report.md
+
+1. 第 12–13 行 / 「三、风险」
+   原文：「……」
+   我的批注：……
+
+2. 第 40 行
+   原文：「……」
+   我的批注：……
+```
+
+No instruction sentences are added: the user decides what to ask.

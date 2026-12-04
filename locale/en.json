@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "File annotations (dsh-file-annotation)",
+    "description": "Select text while previewing a file, leave a comment, and repeat at as many places as you need. One click puts the file path, every quoted passage and your comments into the composer, so the agent can find exactly what to change. Works for Markdown, plain text, code, PDF, and Office previews."
+  }
+}
