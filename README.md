@@ -59,6 +59,7 @@
 - **按文件记忆**：切标签、刷新都还在（存在浏览器的 localStorage）；发送后自动清空。
 - **跟随主题、中英双语**：用 DSH 的主题色令牌，暗色/亮色都清楚；界面文案跟随 DSH 语言。
 - **面板可拖动**：浮动面板拖标题栏就能挪开，不挡正文。
+- **HTML 走源码批注**：HTML 预览是隔离 iframe，选不到渲染文字；插件提供源码视图，按源码行号批注。
 
 ## 支持哪些文件
 
@@ -69,12 +70,14 @@
 | 纯文本 / 代码 / 日志 / CSV / JSON / YAML … | ✅ | 行号 | ✅ |
 | PDF（有文字层） | ✅ | 页码 | ✅ |
 | Word / Excel / PowerPoint | ✅ | 页码（转换后的分页） | ✅ |
+| HTML | ✅（在**源码视图**里标） | 源码行号 | ✅ |
 | 图片 | ❌ | 选不到文字 | — |
 
 几点说明：
 
 - **PDF 与 Office 能批注，是因为预览本身带文字层**（PDF.js 的选区层；Word/Excel/PPT 是先转成 PDF 再看）。扫描版 PDF 整页是图片、没有文字层，就选不到字。
 - **`.md` 平时被 [dsh-better-sidebar](https://github.com/omdsh-dev/DSH-better-sidebar) 接管**，走它自己的查看器，官方预览那套工具栏不会出现。所以插件同时注册到它的公开服务，把「批注」按钮挂到它的文件标签栏上，选字照样能加批注。
+- **HTML 预览是隔离的 iframe**（官方实现刻意不让页外访问），页面上选中的渲染文字拿不到。点「批注」会打开**源码批注**面板：左边是文件的源码（带行号），在源码里选文字就能批注，位置按源码行号记 —— Agent 改的本来也是源码。
 
 ## 安装
 
@@ -183,6 +186,16 @@ POST /dsh-file-annotation/locate
 - 只读：不写文件、不列目录、不联网。
 
 `GET /dsh-file-annotation/health` 返回 `{ "ok": true, "value": { "ready": true } }`，方便确认宿主半身活着。
+
+HTML 的源码视图用另一个只读路由（同样只读、不列目录）：
+
+```
+POST /dsh-file-annotation/source
+{ "path": "C:\\docs\\report.html" }
+→ { "ok": true, "value": { "text": "<!doctype html>…", "truncated": false, "characters": 8123 } }
+```
+
+超过 40 万字符会截断并置 `truncated: true`。浏览器端只渲染它，不执行其中的脚本。
 
 ## 配置项
 
