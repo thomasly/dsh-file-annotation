@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { writeFile, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { readSource } from '../lib/index.js'
+import { readSource, resolveReadablePath } from '../lib/index.js'
 
 async function withTemp(extension, payload) {
   const dir = await mkdtemp(join(tmpdir(), 'dsh-fa-'))
@@ -48,3 +48,39 @@ test('readSource refuses a directory', async () => {
     await rm(dir, { recursive: true, force: true })
   }
 })
+
+test('resolveReadablePath keeps an absolute path that exists', async () => {
+  const { dir, file } = await withTemp('.html', '<p>x</p>')
+  try {
+    assert.equal(await resolveReadablePath(fakeContext([]), file), file)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('resolveReadablePath resolves a workspace-relative path', async () => {
+  const { dir } = await withTemp('.html', '<p>x</p>')
+  try {
+    const resolved = await resolveReadablePath(fakeContext([{ path: dir }]), 'sample.html')
+    assert.equal(resolved, join(dir, 'sample.html'))
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('resolveReadablePath reports the path it could not find', async () => {
+  await assert.rejects(
+    () => resolveReadablePath(fakeContext([]), 'definitely-not-here.html'),
+    /file not found: definitely-not-here\.html/,
+  )
+})
+
+/** Minimal stand-in for the Cordis context the resolver reads lazily. */
+function fakeContext(workspaces) {
+  return {
+    get(key) {
+      if (key !== 'workspaceRegistry') return undefined
+      return { list: () => workspaces }
+    },
+  }
+}

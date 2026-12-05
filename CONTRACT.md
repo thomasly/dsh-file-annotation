@@ -54,6 +54,27 @@ Failure shape for the whole request (still HTTP 200, so the browser half can fal
 { "ok": false, "error": "unsupported file type: .pdf" }
 ```
 
+### `POST /dsh-file-annotation/source`
+
+Reads one text file for the HTML source view.
+
+```json
+{ "path": "agenda.html" }
+```
+
+```json
+{ "ok": true, "value": { "text": "<!doctype html>…", "truncated": false, "characters": 8123 } }
+```
+
+`path` may be absolute or workspace-relative. A relative path is tried under every
+registered workspace root (and then the process directory), because at least one
+sidebar hands us the path exactly as its tab stores it.
+
+`text` is capped at 400,000 characters; `truncated` says whether it was cut.
+A missing route (`404`) means the host half predates this feature: restart dsh web.
+
+Both routes share the same file limits and refusals as above.
+
 Limits: body ≤ 128 KiB, file ≤ 4 MiB, regular files only, text extensions only, no NUL bytes.
 
 ## Browser → storage
