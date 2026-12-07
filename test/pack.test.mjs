@@ -13,10 +13,10 @@ const at = name => join(base, name)
 function assetReader(files) {
   return async (path, limit) => {
     const file = files[path]
-    if (file === undefined) return null
+    if (file === undefined) return { ok: false, reason: 'missing' }
     const bytes = Buffer.isBuffer(file) ? file : Buffer.from(file)
-    if (bytes.length > limit) return null
-    return bytes
+    if (bytes.length > limit) return { ok: false, reason: 'size' }
+    return { ok: true, data: bytes }
   }
 }
 
@@ -67,7 +67,24 @@ test('an asset the reader refuses becomes a placeholder and counts as skipped', 
   })
   assert.equal(packed.inlined, 0)
   assert.equal(packed.skipped, 1)
+  assert.equal(packed.skippedSize, 1)
   assert.match(packed.html, /data:image\/svg\+xml;base64,/)
+})
+
+test('raising maxAssetBytes inlines what the default cap refused', async () => {
+  const big = Buffer.alloc(3 * 1024 * 1024, 7)
+  const files = { [at('big.png')]: big }
+  const strict = await packHtmlResources('<img src="big.png">', { baseDir: base, readAsset: assetReader(files) })
+  assert.equal(strict.inlined, 0)
+  assert.equal(strict.skippedSize, 1)
+  const raised = await packHtmlResources('<img src="big.png">', {
+    baseDir: base,
+    maxAssetBytes: 8 * 1024 * 1024,
+    readAsset: assetReader(files),
+  })
+  assert.equal(raised.inlined, 1)
+  assert.equal(raised.skippedSize, 0)
+  assert.match(raised.html, /src="data:image\/png;base64,/)
 })
 
 test('the budget stops inlining once it would be exceeded', async () => {
@@ -79,6 +96,7 @@ test('the budget stops inlining once it would be exceeded', async () => {
   })
   assert.equal(packed.inlined, 1)
   assert.equal(packed.skipped, 1)
+  assert.equal(packed.skippedBudget, 1)
   assert.equal(packed.budget, 60)
 })
 
@@ -103,10 +121,11 @@ test('packing reads real files through the same reader the route builds', async 
     const reader = async (assetPath, limit) => {
       try {
         const info = await stat(assetPath)
-        if (!info.isFile() || info.size > limit) return null
-        return await readFile(assetPath)
+        if (!info.isFile()) return { ok: false, reason: 'missing' }
+        if (info.size > limit) return { ok: false, reason: 'size' }
+        return { ok: true, data: await readFile(assetPath) }
       } catch (error) {
-        return null
+        return { ok: false, reason: 'missing' }
       }
     }
     const packed = await packHtmlResources(html, { baseDir: dir, readAsset: reader })

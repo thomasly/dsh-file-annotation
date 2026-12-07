@@ -82,10 +82,15 @@ view. The response body is the HTML itself (`text/html; charset=utf-8`), not JSO
 the payload is not escaped twice.
 
 ```json
-{ "path": "docs/report.html", "budget": 12582912 }
+{ "path": "docs/report.html", "budget": 12582912, "maxAsset": 2097152 }
 ```
 
-Counts travel in headers: `x-fa-inlined`, `x-fa-skipped`, `x-fa-bytes`.
+Counts travel in headers: `x-fa-inlined`, `x-fa-skipped`, `x-fa-bytes`, plus the skip
+reasons `x-fa-skip-size` (over the per-item cap), `x-fa-skip-budget` (over the total
+budget) and `x-fa-skip-missing` (unreadable).
+
+`maxAsset` widens the per-item cap for one request (the browser half sends 8 MiB when
+the user raises the limits from the pane).
 
 - Only `<img src>` and `<link rel="stylesheet" href>` with relative paths are touched;
   `data:`, `http(s):`, `//` and `#` references are left exactly as they are.
