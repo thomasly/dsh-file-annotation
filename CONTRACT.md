@@ -75,6 +75,31 @@ A missing route (`404`) means the host half predates this feature: restart dsh w
 
 Both routes share the same file limits and refusals as above.
 
+### `POST /dsh-file-annotation/pack`
+
+Returns the document with its local images and stylesheets inlined, for the rendered
+view. The response body is the HTML itself (`text/html; charset=utf-8`), not JSON, so
+the payload is not escaped twice.
+
+```json
+{ "path": "docs/report.html", "budget": 12582912 }
+```
+
+Counts travel in headers: `x-fa-inlined`, `x-fa-skipped`, `x-fa-bytes`.
+
+- Only `<img src>` and `<link rel="stylesheet" href>` with relative paths are touched;
+  `data:`, `http(s):`, `//` and `#` references are left exactly as they are.
+- Images become `data:` URIs (base64); stylesheets become inline `<style>`.
+- Fonts, `url()` inside CSS, `<video>`/`<audio>`/`<iframe>` are never inlined.
+- Caps: 12 MB per response by default (the browser half may ask for up to 40 MB),
+  2 MB per image, 1 MB per stylesheet, 200 references, 48 MB hard ceiling.
+- Nothing is written to disk: the packed document is a string built in memory and sent
+  straight back; the browser builds the iframe from `srcDoc`.
+- A skipped image keeps its box with a one-pixel placeholder; a skipped stylesheet is
+  dropped. Both are counted in `x-fa-skipped`.
+- Missing route (404) means the host half is older: the browser half falls back to the
+  raw source text.
+
 Limits: body ≤ 128 KiB, file ≤ 4 MiB, regular files only, text extensions only, no NUL bytes.
 
 ## Browser → storage

@@ -1,6 +1,6 @@
 {
   "name": "dsh-file-annotation",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Annotate any file you are previewing in DeepSeek Harness: select text, leave a comment, repeat as often as you like, then hand the file path and every annotation to the agent as one structured message.",
   "type": "module",
   "main": "lib/index.js",
@@ -22,7 +22,7 @@
   ],
   "icon": "icon.svg",
   "scripts": {
-    "test": "node --test test/locate.test.mjs test/source.test.mjs"
+    "test": "node --test test/locate.test.mjs test/source.test.mjs test/pack.test.mjs"
   },
   "keywords": [
     "dsh-plugin",
